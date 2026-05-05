@@ -64,6 +64,8 @@ local: check setup
 		rm -rf "$$HOME/Downloads/VoiceInk.app"; \
 		ditto "$$APP_PATH" "$$HOME/Downloads/VoiceInk.app"; \
 		xattr -cr "$$HOME/Downloads/VoiceInk.app"; \
+		echo "Re-signing app and embedded frameworks with ad-hoc identity..."; \
+		codesign --force --deep --sign - "$$HOME/Downloads/VoiceInk.app"; \
 		echo ""; \
 		echo "Build complete! App saved to: ~/Downloads/VoiceInk.app"; \
 		echo "Run with: open ~/Downloads/VoiceInk.app"; \
@@ -96,6 +98,8 @@ local-release: check setup
 		rm -rf "$$HOME/Downloads/VoiceInk.app"; \
 		ditto "$$APP_PATH" "$$HOME/Downloads/VoiceInk.app"; \
 		xattr -cr "$$HOME/Downloads/VoiceInk.app"; \
+		echo "Re-signing app and embedded frameworks with ad-hoc identity..."; \
+		codesign --force --deep --sign - "$$HOME/Downloads/VoiceInk.app"; \
 		echo ""; \
 		echo "Build complete! App saved to: ~/Downloads/VoiceInk.app"; \
 		echo "Run with: open ~/Downloads/VoiceInk.app"; \
