@@ -4,7 +4,7 @@ WHISPER_CPP_DIR := $(DEPS_DIR)/whisper.cpp
 FRAMEWORK_PATH := $(WHISPER_CPP_DIR)/build-apple/whisper.xcframework
 LOCAL_DERIVED_DATA := $(CURDIR)/.local-build
 
-.PHONY: all clean whisper setup build local check healthcheck help dev run
+.PHONY: all clean whisper setup build local local-release check healthcheck help dev run
 
 # Default target
 all: check build
@@ -76,6 +76,38 @@ local: check setup
 		exit 1; \
 	fi
 
+# Build for local use, Release configuration (optimized, no Apple Developer certificate required)
+local-release: check setup
+	@echo "Building VoiceInk for local use, Release configuration..."
+	@rm -rf "$(LOCAL_DERIVED_DATA)"
+	xcodebuild -project VoiceInk.xcodeproj -scheme VoiceInk -configuration Release \
+		-derivedDataPath "$(LOCAL_DERIVED_DATA)" \
+		-xcconfig LocalBuild.xcconfig \
+		CODE_SIGN_IDENTITY="-" \
+		CODE_SIGNING_REQUIRED=NO \
+		CODE_SIGNING_ALLOWED=YES \
+		DEVELOPMENT_TEAM="" \
+		CODE_SIGN_ENTITLEMENTS=$(CURDIR)/VoiceInk/VoiceInk.local.entitlements \
+		SWIFT_ACTIVE_COMPILATION_CONDITIONS='$$(inherited) LOCAL_BUILD' \
+		build
+	@APP_PATH="$(LOCAL_DERIVED_DATA)/Build/Products/Release/VoiceInk.app" && \
+	if [ -d "$$APP_PATH" ]; then \
+		echo "Copying VoiceInk.app to ~/Downloads..."; \
+		rm -rf "$$HOME/Downloads/VoiceInk.app"; \
+		ditto "$$APP_PATH" "$$HOME/Downloads/VoiceInk.app"; \
+		xattr -cr "$$HOME/Downloads/VoiceInk.app"; \
+		echo ""; \
+		echo "Build complete! App saved to: ~/Downloads/VoiceInk.app"; \
+		echo "Run with: open ~/Downloads/VoiceInk.app"; \
+		echo ""; \
+		echo "Limitations of local builds:"; \
+		echo "  - No iCloud dictionary sync"; \
+		echo "  - No automatic updates (pull new code and rebuild to update)"; \
+	else \
+		echo "Error: Could not find built VoiceInk.app at $$APP_PATH"; \
+		exit 1; \
+	fi
+
 # Run application
 run:
 	@if [ -d "$$HOME/Downloads/VoiceInk.app" ]; then \
@@ -106,7 +138,8 @@ help:
 	@echo "  whisper            Clone and build whisper.cpp XCFramework"
 	@echo "  setup              Copy whisper XCFramework to VoiceInk project"
 	@echo "  build              Build the VoiceInk Xcode project"
-	@echo "  local              Build for local use (no Apple Developer certificate needed)"
+	@echo "  local              Build for local use, Debug config (no Apple Developer certificate needed)"
+	@echo "  local-release      Build for local use, Release config (optimized, no certificate needed)"
 	@echo "  run                Launch the built VoiceInk app"
 	@echo "  dev                Build and run the app (for development)"
 	@echo "  all                Run full build process (default)"
