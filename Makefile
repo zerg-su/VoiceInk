@@ -21,6 +21,12 @@ check:
 	@command -v git >/dev/null 2>&1 || { echo "git is not installed"; exit 1; }
 	@command -v xcodebuild >/dev/null 2>&1 || { echo "xcodebuild is not installed (need Xcode)"; exit 1; }
 	@command -v swift >/dev/null 2>&1 || { echo "swift is not installed"; exit 1; }
+	@command -v xcrun >/dev/null 2>&1 || { echo "xcrun is not installed (need Xcode)"; exit 1; }
+	@xcrun metal --version >/dev/null 2>&1 || { \
+		echo "Metal compiler is unavailable (required by mlx-swift)."; \
+		echo "Install it with: xcodebuild -downloadComponent MetalToolchain"; \
+		exit 1; \
+	}
 	@echo "Prerequisites OK"
 
 healthcheck: check
@@ -51,9 +57,14 @@ build: setup
 		build
 
 # Build locally with stable Apple Development signing when available.
-local: check setup
+local: check
+	@mkdir -p "$(LOCAL_DERIVED_DATA)"
+	@/usr/bin/lockf -k -t 0 "$(LOCAL_DERIVED_DATA)/local.lock" $(MAKE) _local
+
+# Keep setup, SwiftPM resolution and the copy to Downloads under one lock.
+.PHONY: _local
+_local: setup
 	@echo "Building VoiceInk for local use (no Apple Developer certificate required)..."
-	@rm -rf "$(LOCAL_DERIVED_DATA)"
 	@SIGNING_IDENTITY="$(LOCAL_CODESIGN_IDENTITY)"; \
 	if [ -z "$$SIGNING_IDENTITY" ]; then \
 		SIGNING_IDENTITIES=$$(security find-identity -v -p codesigning 2>/dev/null | awk '/"Apple Development: / { print $$2 }'); \

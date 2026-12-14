@@ -4,7 +4,15 @@
 
 - macOS 15.0 or later
 - Xcode with Swift 6.2 or later and Command Line Tools
+- Metal Toolchain (required by mlx-swift)
 - Git
+
+Install the Metal compiler if it is not available, including after an Xcode upgrade:
+
+```fish
+xcodebuild -downloadComponent MetalToolchain
+xcrun metal --version
+```
 
 ## Local Build
 
@@ -15,7 +23,9 @@ make local
 open ~/Downloads/VoiceInk.app
 ```
 
-`make local` prepares `whisper.xcframework` in `~/VoiceInk-Dependencies`, builds Release in `.local-build`, and copies `VoiceInk.app` to `~/Downloads`.
+`make local` prepares `whisper.xcframework` in `~/VoiceInk-Dependencies`, reuses the Release build and SwiftPM checkouts in `.local-build`, and copies `VoiceInk.app` to `~/Downloads`.
+
+If another `make local` is running in the same checkout, the second command exits with a lock error. Wait for the first build to finish before retrying.
 
 It uses `LocalBuild.xcconfig`, `VoiceInk.local.entitlements`, and the `LOCAL_BUILD` Swift flag. Without an override, it uses the only available Apple Development identity or falls back to ad-hoc signing when none or multiple are found.
 
@@ -57,6 +67,7 @@ Select the `VoiceInk` scheme. Run builds `VoiceInk Dev.app`; Archive uses Releas
 ## Troubleshooting
 
 - Run `make check` to verify the required tools.
+- If `CompileMetalFile` fails with `cannot execute tool 'metal' due to missing Metal Toolchain`, run `xcodebuild -downloadComponent MetalToolchain`, then retry `make local`.
 - Run `make whisper` if the framework is missing.
 - If several Apple Development identities exist, set `LOCAL_CODESIGN_IDENTITY` explicitly.
 - For additional help, open a [GitHub issue](https://github.com/Beingpax/VoiceInk/issues).
