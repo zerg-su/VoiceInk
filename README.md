@@ -1,7 +1,7 @@
 <div align="center">
   <img src="VoiceInk/Assets.xcassets/AppIcon.appiconset/256-mac.png" width="180" height="180" />
   <h1>VoiceInk</h1>
-  <p>Voice to text app for macOS to transcribe what you say to text almost instantly</p>
+  <p>Local macOS builds of VoiceInk · <a href="#build-this-fork-locally">Build this fork</a></p>
 
   [![License](https://img.shields.io/badge/License-GPL%20v3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
   ![Platform](https://img.shields.io/badge/platform-macOS%2015.0%2B-brightgreen)
@@ -12,21 +12,48 @@
     <a href="https://tryvoiceink.com">Website</a> •
     <a href="https://www.youtube.com/@tryvoiceink">YouTube</a>
   </p>
-
-  <a href="https://tryvoiceink.com">
-    <img src="https://img.shields.io/badge/Download%20Now-Latest%20Version-blue?style=for-the-badge&logo=apple" alt="Download VoiceInk" width="250"/>
-  </a>
 </div>
 
 ---
 
-VoiceInk is a native macOS application that transcribes what you say to text almost instantly. You can find all the information and download the app from [here](https://tryvoiceink.com). 
+VoiceInk transcribes speech into text on macOS. **[zerg-su/VoiceInk](https://github.com/zerg-su/VoiceInk/tree/local-build) is a modified fork of [Pax’s VoiceInk](https://github.com/Beingpax/VoiceInk)**, distributed under the [GNU GPL v3.0](LICENSE).
+
+## Build this fork locally
+
+Use the **`local-build`** branch. The fork’s default branch is `main`. The local Release build uses upstream’s `LOCAL_BUILD` mode, so you can use it without a license key or trial. Automatic updates and iCloud dictionary sync are disabled.
+
+You need macOS 15 or later, full Xcode with Swift 6.2 or later, its Command Line Tools, Git and CMake 3.28 or later. Open Xcode once to finish setup. Install missing tools as needed (the CMake command uses Homebrew).
+
+```fish
+brew install cmake
+xcodebuild -downloadComponent MetalToolchain
+```
+
+For a fresh copy in `~/VoiceInk`, run these commands.
+
+```fish
+mkdir -p "$HOME/VoiceInk"
+git -C "$HOME/VoiceInk" clone --branch local-build https://github.com/zerg-su/VoiceInk.git .
+cd "$HOME/VoiceInk"
+make local
+```
+
+If you already have this branch checked out, run `make local` from the repository root. The first build downloads Swift packages and builds [whisper.cpp](https://github.com/ggml-org/whisper.cpp/commit/4bf733672b2871d4153158af4f621a6dd9104f4a) from a verified source archive. Subsequent builds reuse the cached framework.
+
+The build replaces `~/Downloads/VoiceInk.app`. Quit any running copy before opening the new one.
+
+```fish
+open "$HOME/Downloads/VoiceInk.app"
+```
+
+To install it, quit VoiceInk and drag the app from Downloads to Applications. macOS may ask for microphone and Accessibility permissions again. See [BUILDING.md](BUILDING.md) for signing options and troubleshooting.
+
+### Changes in this fork
+
+- **2026-12-14** — Updated to upstream 2.30, added a Metal compiler check, preserved the build cache and prevented overlapping local builds. Pinned whisper.cpp to `4bf73367`, added the full GPLv3 text and documented local builds.
+- **2026-05-05** — Added `make local-release` and adjusted local signing. Disabled startup checks for Sparkle updates, remote announcements and the GitHub star prompt in local builds.
 
 ![VoiceInk Mac App](https://github.com/user-attachments/assets/12367379-83e7-48a6-b52c-4488a6a04bba)
-
-After dedicating the past 5 months to developing this app, I've decided to open source it for the greater good. 
-
-My goal is to make it **the most efficient and privacy-focused voice-to-text solution for macOS** that is a joy to use. While the source code is now open for experienced developers to build and contribute, purchasing a license helps support continued development and gives you access to automatic updates, priority support, and upcoming features.
 
 ## Features
 
@@ -39,24 +66,17 @@ My goal is to make it **the most efficient and privacy-focused voice-to-text sol
 - 🔄 **Smart Modes**: Instantly switch between AI-powered modes optimized for different writing styles and contexts
 - 🤖 **AI Assistant**: Built-in voice assistant mode for a quick chatGPT like conversational assistant
 
-## Get Started
+## Official VoiceInk download
 
-### Download
-Get the latest version with a free trial from [tryvoiceink.com](https://tryvoiceink.com). Your purchase helps me work on VoiceInk full-time and continuously improve it with new features and updates.
+Pax offers the official app with automatic updates and support at [tryvoiceink.com](https://tryvoiceink.com). Purchasing a license supports upstream development.
 
-#### Homebrew
-Alternatively, you can install VoiceInk via `brew`:
+### Homebrew
 
-```shell
+Homebrew also installs the official app.
+
+```fish
 brew install --cask voiceink
 ```
-
-### Build from Source
-As an open-source project, you can build VoiceInk yourself by following the instructions in [BUILDING.md](BUILDING.md). However, the compiled version includes additional benefits like automatic updates, priority support via Discord and email, and helps fund ongoing development.
-
-## Requirements
-
-- macOS 15.0 or later
 
 ## Documentation
 

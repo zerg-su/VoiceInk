@@ -1,7 +1,6 @@
 # Define a directory for dependencies in the user's home folder
 DEPS_DIR := $(HOME)/VoiceInk-Dependencies
-WHISPER_CPP_DIR := $(DEPS_DIR)/whisper.cpp
-FRAMEWORK_PATH := $(WHISPER_CPP_DIR)/build-apple/whisper.xcframework
+FRAMEWORK_PATH := $(DEPS_DIR)/whisper.cpp/build-apple/whisper.xcframework
 LOCAL_DERIVED_DATA := $(CURDIR)/.local-build
 LOCAL_CODESIGN_IDENTITY ?=
 RUN_APP_NAME ?= VoiceInk
@@ -33,22 +32,11 @@ healthcheck: check
 
 # Build process
 whisper:
-	@mkdir -p $(DEPS_DIR)
-	@if [ ! -d "$(FRAMEWORK_PATH)" ]; then \
-		echo "Building whisper.xcframework in $(DEPS_DIR)..."; \
-		if [ ! -d "$(WHISPER_CPP_DIR)" ]; then \
-			git clone https://github.com/ggerganov/whisper.cpp.git $(WHISPER_CPP_DIR); \
-		else \
-			(cd $(WHISPER_CPP_DIR) && git pull); \
-		fi; \
-		cd $(WHISPER_CPP_DIR) && ./build-xcframework.sh; \
-	else \
-		echo "whisper.xcframework already built in $(DEPS_DIR), skipping build"; \
-	fi
+	@mkdir -p "$(DEPS_DIR)"
+	@/usr/bin/lockf -k "$(DEPS_DIR)/whisper.lock" /bin/bash scripts/build-whisper.sh "$(FRAMEWORK_PATH)"
 
 setup: whisper
 	@echo "Whisper framework is ready at $(FRAMEWORK_PATH)"
-	@echo "Please ensure your Xcode project references the framework from this new location."
 
 build: setup
 	xcodebuild -project VoiceInk.xcodeproj -scheme VoiceInk -configuration Debug CODE_SIGN_IDENTITY="" \
@@ -147,16 +135,15 @@ release-setup:
 
 # Cleanup
 clean:
-	@echo "Cleaning build artifacts..."
-	@rm -rf $(DEPS_DIR)
-	@echo "Clean complete"
+	@mkdir -p "$(DEPS_DIR)"
+	@/usr/bin/lockf -k "$(DEPS_DIR)/whisper.lock" rm -rf "$(FRAMEWORK_PATH)" "$(FRAMEWORK_PATH).revision"
 
 # Help
 help:
 	@echo "Available targets:"
 	@echo "  check/healthcheck  Check if required CLI tools are installed"
-	@echo "  whisper            Clone and build whisper.cpp XCFramework"
-	@echo "  setup              Copy whisper XCFramework to VoiceInk project"
+	@echo "  whisper            Build the pinned whisper.cpp XCFramework"
+	@echo "  setup              Prepare the whisper XCFramework for Xcode"
 	@echo "  build              Build the VoiceInk Xcode project"
 	@echo "  local              Build locally with stable signing when available"
 	@echo "    LOCAL_CODESIGN_IDENTITY=<SHA or name> overrides automatic Apple Development detection"
@@ -166,5 +153,5 @@ help:
 	@echo "  release            Build DMG and Appcast using release-notes/<version>.html"
 	@echo "  release-setup      Store notarization credentials in Keychain"
 	@echo "  all                Run full build process (default)"
-	@echo "  clean              Remove build artifacts"
+	@echo "  clean              Remove the cached whisper XCFramework"
 	@echo "  help               Show this help message"

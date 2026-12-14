@@ -6,6 +6,7 @@
 - Xcode with Swift 6.2 or later and Command Line Tools
 - Metal Toolchain (required by mlx-swift)
 - Git
+- CMake 3.28 or later (`brew install cmake` with Homebrew)
 
 Install the Metal compiler if it is not available, including after an Xcode upgrade:
 
@@ -16,14 +17,22 @@ xcrun metal --version
 
 ## Local Build
 
-```bash
-git clone https://github.com/Beingpax/VoiceInk.git
-cd VoiceInk
+For an existing checkout of the `local-build` branch, start at the repository root. For a fresh checkout, follow the [README](README.md#build-this-fork-locally).
+
+```fish
 make local
 open ~/Downloads/VoiceInk.app
 ```
 
-`make local` prepares `whisper.xcframework` in `~/VoiceInk-Dependencies`, reuses the Release build and SwiftPM checkouts in `.local-build`, and copies `VoiceInk.app` to `~/Downloads`.
+`make local` prepares `whisper.xcframework` in `~/VoiceInk-Dependencies`, reuses the Release build and SwiftPM checkouts in `.local-build`, and replaces `~/Downloads/VoiceInk.app`.
+
+### Whisper dependency
+
+[`scripts/build-whisper.sh`](scripts/build-whisper.sh) pins the full whisper.cpp commit and the SHA-256 of its source archive. The first build needs network access. The upstream script builds slices for macOS, iOS, tvOS and visionOS, so expect to see those platforms in the log.
+
+`make whisper` reuses the framework only if its macOS binary and metadata are present and its revision matches the pin. The first run after upgrading from an unmarked cache rebuilds it. To update the pin, verify the new archive and change both values in the script. To force a rebuild, run `make clean` followed by `make whisper`.
+
+### Local signing and build options
 
 If another `make local` is running in the same checkout, the second command exits with a lock error. Wait for the first build to finish before retrying.
 
@@ -31,13 +40,13 @@ It uses `LocalBuild.xcconfig`, `VoiceInk.local.entitlements`, and the `LOCAL_BUI
 
 Choose an identity explicitly:
 
-```bash
+```fish
 make local LOCAL_CODESIGN_IDENTITY="<SHA or name>"
 ```
 
 Force ad-hoc signing:
 
-```bash
+```fish
 make local LOCAL_CODESIGN_IDENTITY=-
 ```
 
@@ -52,12 +61,12 @@ Local builds do not include iCloud dictionary sync or automatic updates. Ad-hoc 
 - `make run` — launch `~/Downloads/VoiceInk.app`, or the first app found in DerivedData
 - `make release` — create the signed release package
 - `make release-setup` — configure release notarization credentials
-- `make clean` — remove `~/VoiceInk-Dependencies`
+- `make clean` — remove the cached whisper framework and its revision marker, preserving existing sources
 - `make help` — list all commands
 
 ## Build with Xcode
 
-```bash
+```fish
 make setup
 open VoiceInk.xcodeproj
 ```
@@ -67,6 +76,7 @@ Select the `VoiceInk` scheme. Run builds `VoiceInk Dev.app`; Archive uses Releas
 ## Troubleshooting
 
 - Run `make check` to verify the required tools.
+- During a fresh whisper.cpp build, CMake may print `fatal: not a git repository` while looking up version metadata. The source archive has no `.git` directory. If the build continues, the revision printed by `make whisper` identifies the source.
 - If `CompileMetalFile` fails with `cannot execute tool 'metal' due to missing Metal Toolchain`, run `xcodebuild -downloadComponent MetalToolchain`, then retry `make local`.
 - Run `make whisper` if the framework is missing.
 - If several Apple Development identities exist, set `LOCAL_CODESIGN_IDENTITY` explicitly.
