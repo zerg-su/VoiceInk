@@ -115,6 +115,7 @@ Select the `VoiceInk` scheme. Run builds `VoiceInk Dev.app`; Archive uses Releas
 - Run `make check` to verify the required tools.
 - During a fresh whisper.cpp build, CMake may print `fatal: not a git repository` while looking up version metadata. The source archive has no `.git` directory. If the build continues, the revision printed by `make whisper` identifies the source.
 - If `CompileMetalFile` fails with `cannot execute tool 'metal' due to missing Metal Toolchain`, run `xcodebuild -downloadComponent MetalToolchain`, then retry `make local`.
+- If a macro target such as `MLXHuggingFaceMacros` fails with `Unable to resolve Swift module dependency to a compatible module: 'SwiftCompilerPlugin'` and `SDK does not match`, the cached swift-syntax prebuilts belong to an older Xcode SDK. Run `rm -rf .local-build/SourcePackages/prebuilts`, then retry `make local`.
 - Run `make whisper` if the framework is missing.
 - If several Apple Development identities exist, set `LOCAL_CODESIGN_IDENTITY` explicitly.
 - For additional help, open a [GitHub issue](https://github.com/Beingpax/VoiceInk/issues).
