@@ -52,6 +52,42 @@ make local LOCAL_CODESIGN_IDENTITY=-
 
 Local builds do not include iCloud dictionary sync or automatic updates. Ad-hoc builds may require macOS permissions again after rebuilding.
 
+## Publish a GitHub release
+
+Releases contain an ad-hoc build. A certificate signature would publish its name and Team ID, and without notarization it does not help on other Macs. `make local-package` refuses any other signature.
+
+Install and authenticate the GitHub CLI once:
+
+```fish
+brew install gh
+gh auth login
+```
+
+Build from a clean, pushed commit, so the release matches its source tag:
+
+```fish
+git switch local-build
+git status --short
+git push
+make local LOCAL_CODESIGN_IDENTITY=-
+make local-package
+```
+
+`git status --short` must print nothing. `make local-package` writes `VoiceInk-macOS-arm64.zip` and its `.sha256` file to `.local-build/package`. Keep these asset names: the README install commands download them from `releases/latest`.
+
+Create the release. Change the tag and title for each release: `v<app version>-local.<n>`.
+
+```fish
+gh release create v2.30-local.1 \
+    .local-build/package/VoiceInk-macOS-arm64.zip \
+    .local-build/package/VoiceInk-macOS-arm64.zip.sha256 \
+    --repo zerg-su/VoiceInk \
+    --target (git rev-parse HEAD) \
+    --latest \
+    --title "VoiceInk 2.30 (local build 1)" \
+    --notes "Ad-hoc signed, not notarized build of the local-build branch for Apple Silicon and macOS 15 or later. See the README for install commands."
+```
+
 ## Other Commands
 
 - `make check` — verify required tools
@@ -59,6 +95,7 @@ Local builds do not include iCloud dictionary sync or automatic updates. Ad-hoc 
 - `make build` — build the standard Debug configuration
 - `make dev` — build and launch `VoiceInk Dev.app`
 - `make run` — launch `~/Downloads/VoiceInk.app`, or the first app found in DerivedData
+- `make local-package` — zip the ad-hoc local build for a GitHub release
 - `make release` — create the signed release package
 - `make release-setup` — configure release notarization credentials
 - `make clean` — remove the cached whisper framework and its revision marker, preserving existing sources

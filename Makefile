@@ -4,8 +4,11 @@ FRAMEWORK_PATH := $(DEPS_DIR)/whisper.cpp/build-apple/whisper.xcframework
 LOCAL_DERIVED_DATA := $(CURDIR)/.local-build
 LOCAL_CODESIGN_IDENTITY ?=
 RUN_APP_NAME ?= VoiceInk
+LOCAL_APP := $(LOCAL_DERIVED_DATA)/Build/Products/Release/VoiceInk.app
+PACKAGE_DIR := $(LOCAL_DERIVED_DATA)/package
+PACKAGE_NAME := VoiceInk-macOS-arm64.zip
 
-.PHONY: all clean whisper setup build local local-release check healthcheck help dev run release release-setup
+.PHONY: all clean whisper setup build local local-release local-package check healthcheck help dev run release release-setup
 
 # Default target
 all: check build
@@ -104,6 +107,21 @@ _local: setup
 # Alias kept for the fork: upstream `local` now builds the Release configuration.
 local-release: local
 
+# Zip the ad-hoc local build for a GitHub release. A certificate signature would publish its name and Team ID.
+local-package:
+	@test -d "$(LOCAL_APP)" || { echo "No local build at $(LOCAL_APP). Run: make local LOCAL_CODESIGN_IDENTITY=-"; exit 1; }
+	@codesign --verify --deep --strict "$(LOCAL_APP)"
+	@codesign -dvv "$(LOCAL_APP)" 2>&1 | grep -q '^Signature=adhoc$$' || { \
+		echo "Release packages must be ad-hoc signed. Run: make local LOCAL_CODESIGN_IDENTITY=-"; \
+		exit 1; \
+	}
+	@mkdir -p "$(PACKAGE_DIR)"
+	@rm -f "$(PACKAGE_DIR)/$(PACKAGE_NAME)" "$(PACKAGE_DIR)/$(PACKAGE_NAME).sha256"
+	@ditto -c -k --sequesterRsrc --keepParent "$(LOCAL_APP)" "$(PACKAGE_DIR)/$(PACKAGE_NAME)"
+	@cd "$(PACKAGE_DIR)" && shasum -a 256 "$(PACKAGE_NAME)" > "$(PACKAGE_NAME).sha256"
+	@echo "Package: $(PACKAGE_DIR)/$(PACKAGE_NAME)"
+	@cat "$(PACKAGE_DIR)/$(PACKAGE_NAME).sha256"
+
 # Run application
 run:
 	@if [ -d "$$HOME/Downloads/$(RUN_APP_NAME).app" ]; then \
@@ -148,6 +166,7 @@ help:
 	@echo "  local              Build locally with stable signing when available"
 	@echo "    LOCAL_CODESIGN_IDENTITY=<SHA or name> overrides automatic Apple Development detection"
 	@echo "  local-release      Alias for local"
+	@echo "  local-package      Zip the ad-hoc local build for a GitHub release"
 	@echo "  run                Launch the built VoiceInk app"
 	@echo "  dev                Build and run the app (for development)"
 	@echo "  release            Build DMG and Appcast using release-notes/<version>.html"

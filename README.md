@@ -1,7 +1,7 @@
 <div align="center">
   <img src="VoiceInk/Assets.xcassets/AppIcon.appiconset/256-mac.png" width="180" height="180" />
   <h1>VoiceInk</h1>
-  <p>Local macOS builds of VoiceInk · <a href="#build-this-fork-locally">Build this fork</a></p>
+  <p>Local macOS builds of VoiceInk · <a href="#install-a-prebuilt-build">Install a prebuilt build</a> · <a href="#build-this-fork-locally">Build this fork</a></p>
 
   [![License](https://img.shields.io/badge/License-GPL%20v3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
   ![Platform](https://img.shields.io/badge/platform-macOS%2015.0%2B-brightgreen)
@@ -17,6 +17,37 @@
 ---
 
 VoiceInk transcribes speech into text on macOS. **[zerg-su/VoiceInk](https://github.com/zerg-su/VoiceInk/tree/local-build) is a modified fork of [Pax’s VoiceInk](https://github.com/Beingpax/VoiceInk)**, distributed under the [GNU GPL v3.0](LICENSE).
+
+## Install a prebuilt build
+
+[Releases](https://github.com/zerg-su/VoiceInk/releases) contain the `make local` build as `VoiceInk-macOS-arm64.zip`. It runs on Apple Silicon Macs with macOS 15 or later. It works without a license key or trial, and it has no automatic updates.
+
+The app has only an ad-hoc signature and is not notarized. macOS blocks such apps when they carry the quarantine flag. The commands below remove this flag.
+
+Quit VoiceInk first. The official app uses the same bundle ID and settings, and the commands replace `/Applications/VoiceInk.app`. Run them in fish, zsh or bash.
+
+```fish
+cd "$HOME/Downloads"
+curl -fLO https://github.com/zerg-su/VoiceInk/releases/latest/download/VoiceInk-macOS-arm64.zip
+curl -fLO https://github.com/zerg-su/VoiceInk/releases/latest/download/VoiceInk-macOS-arm64.zip.sha256
+shasum -a 256 -c VoiceInk-macOS-arm64.zip.sha256
+rm -rf /Applications/VoiceInk.app
+ditto -x -k VoiceInk-macOS-arm64.zip /Applications
+xattr -dr com.apple.quarantine /Applications/VoiceInk.app
+open /Applications/VoiceInk.app
+```
+
+`shasum` must print `VoiceInk-macOS-arm64.zip: OK`. If it does not, do not install the file.
+
+If you downloaded the ZIP in a browser and macOS says the app cannot be opened, run the `xattr` command above. Alternatively, open **System Settings → Privacy & Security** and click **Open Anyway** for VoiceInk. macOS 15 no longer offers **Open** in the Control-click menu for such apps.
+
+On first launch, allow Microphone and Accessibility access. Each new build has a new ad-hoc signature, so macOS can keep an old Accessibility entry that no longer works. After an update, if text is not pasted, reset the permission and allow it again:
+
+```fish
+tccutil reset Accessibility com.prakashjoshipax.VoiceInk
+```
+
+To update, run the install commands again.
 
 ## Build this fork locally
 
@@ -50,6 +81,7 @@ To install it, quit VoiceInk and drag the app from Downloads to Applications. ma
 
 ### Changes in this fork
 
+- **2026-12-20** — Added `make local-package` and prebuilt release install instructions.
 - **2026-12-14** — Updated to upstream 2.30, added a Metal compiler check, preserved the build cache and prevented overlapping local builds. Pinned whisper.cpp to `4bf73367`, added the full GPLv3 text and documented local builds.
 - **2026-05-05** — Added `make local-release` and adjusted local signing. Disabled startup checks for Sparkle updates, remote announcements and the GitHub star prompt in local builds.
 
